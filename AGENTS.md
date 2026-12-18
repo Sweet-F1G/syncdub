@@ -71,6 +71,8 @@ Write `work/job/dub_script.json` matching [`examples/sample_dub_script.json`](ex
 syncdub render "<INPUT_VIDEO>" work/job/dub_script.json -o "<OUTPUT_VIDEO>.mp4" --tts edge
 ```
 
+Add `--clean-dub` if Demucs is installed (`pip install -e ".[demucs]"`) and the user wants original vocals removed while preserving background music/SFX.
+
 **Optional ElevenLabs API (if the user provides `ELEVENLABS_API_KEY`):**
 ```bash
 syncdub render "<INPUT_VIDEO>" work/job/dub_script.json -o "<OUTPUT_VIDEO>.mp4" \
@@ -110,11 +112,14 @@ syncdub serve --host 127.0.0.1 --port 8080
 
 ## Repository Map
 
-- `src/syncdub/cli.py` — Typer CLI (`doctor`, `languages`, `voices`, `extract`, `render`, `dub`, `serve`)
-- `src/syncdub/audio.py` — FFmpeg extraction, VAD speech windows, silence trimming, `atempo` fit, raised-cosine ducking, muxing, SRT export
+- `src/syncdub/cli.py` — Typer CLI (`doctor`, `languages`, `voices`, `extract`, `render`, `dub`, `serve`, `mcp`)
+- `src/syncdub/mcp_server.py` — Zero-dependency stdio MCP server (`syncdub mcp`)
+- `src/syncdub/audio.py` — FFmpeg extraction, VAD speech windows, optional Demucs vocal separation (`--clean-dub`), silence trimming, `atempo` fit, raised-cosine ducking, muxing, SRT export
 - `src/syncdub/pipeline.py` — Orchestrator with bounded-concurrency TTS synthesis and caching
 - `src/syncdub/providers/cli_llm.py` — Official subscription CLI adapters (`gemini`, `claude`, `codex`)
 - `src/syncdub/providers/edge_tts_provider.py` — Free multilingual Edge-TTS
 - `src/syncdub/providers/elevenlabs_provider.py` — Optional ElevenLabs REST API TTS
-- `src/syncdub/web/app.py` — FastAPI Web Studio backend + static UI
+- `src/syncdub/web/app.py` — FastAPI Web Studio backend + Browser Chat Bridge endpoints + static UI
+- `skills/syncdub/SKILL.md` — Portable Agent Skill definition
+- `docs/demo/` — Reproducible English → Mandarin Chinese demo clip & DubScript JSON
 - `tests/` — Pytest suite (`pytest -v`)

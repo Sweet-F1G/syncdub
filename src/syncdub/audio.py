@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import importlib.util
 import json
 import math
 import subprocess
+import sys
 import wave
 from dataclasses import dataclass
 from pathlib import Path
@@ -297,6 +299,44 @@ def build_ducking_envelope(
     return duck
 
 
+def has_demucs() -> bool:
+    """Return True if optional Demucs vocal separation is installed."""
+    return resolve_binary("demucs") is not None or importlib.util.find_spec("demucs") is not None
+
+
+def separate_background_stem(orig_wav: Path, work_dir: Path) -> Path:
+    """Use Demucs (`--two-stems=vocals`) to extract a vocal-free background/SFX track."""
+    cached = work_dir / "background_no_vocals.wav"
+    if cached.exists() and cached.stat().st_size > 1024:
+        return cached
+
+    if not has_demucs():
+        raise AudioProcessingError(
+            "Clean Dub mode requires Demucs. Install it with `pip install 'syncdub[demucs]'` "
+            "(or disable `--clean-dub` / Clean Dub to use standard voiceover ducking)."
+        )
+
+    demucs_out = work_dir / "demucs_out"
+    demucs_bin = resolve_binary("demucs")
+    cmd = (
+        [demucs_bin, "--two-stems=vocals", "-n", "htdemucs", "-o", str(demucs_out), str(orig_wav)]
+        if demucs_bin
+        else [sys.executable, "-m", "demucs", "--two-stems=vocals", "-n", "htdemucs", "-o", str(demucs_out), str(orig_wav)]
+    )
+    run_cmd(cmd)
+
+    no_vocals_candidates = list(demucs_out.rglob("no_vocals.wav"))
+    if not no_vocals_candidates:
+        raise AudioProcessingError("Demucs finished but `no_vocals.wav` stem was not found.")
+
+    run_cmd([
+        _ffmpeg(), "-y", "-i", str(no_vocals_candidates[0]),
+        "-ar", "44100", "-ac", "2", "-acodec", "pcm_s16le",
+        str(cached),
+    ])
+    return cached
+
+
 def mix_and_mux_video(
     input_video: Path,
     orig_wav: Path,
@@ -305,8 +345,17 @@ def mix_and_mux_video(
     output_srt: Path,
     mix_config: MixConfig,
 ) -> tuple[Path, Path]:
-    """Mix dubbed segments with ducked original audio and mux back into MP4."""
-    with wave.open(str(orig_wav), "rb") as w:
+    """Mix dubbed segments with ducked original audio (or Demucs no-vocals stem) and mux into MP4."""
+    bg_wav = orig_wav
+    ambient_gain = mix_config.ambient_gain
+    duck_gain = mix_config.duck_gain
+    if mix_config.remove_original_vocals:
+        bg_wav = separate_background_stem(orig_wav, orig_wav.parent)
+        # Keep music/SFX richer when original speech is already stripped
+        ambient_gain = max(ambient_gain, 0.85)
+        duck_gain = max(duck_gain, 0.45)
+
+    with wave.open(str(bg_wav), "rb") as w:
         sr = w.getframerate()
         nc = w.getnchannels()
         n = w.getnframes()
@@ -320,8 +369,8 @@ def mix_and_mux_video(
         total_samples=total_len,
         sr=sr,
         segments=prepared_segments,
-        ambient_gain=mix_config.ambient_gain,
-        duck_gain=mix_config.duck_gain,
+        ambient_gain=ambient_gain,
+        duck_gain=duck_gain,
     )
 
     dub_mono = np.zeros(total_len, dtype=np.float32)

@@ -1,0 +1,41 @@
+{
+  "source_lang": "en",
+  "target_lang": "zh",
+  "detected_source_lang": "en",
+  "context_summary": "Public-domain NASA 'We Asked a NASA Scientist: What is a Black Hole?' clip (Dr. Alina Kiessling, NASA Astrophysicist) dubbed from English to Mandarin Chinese.",
+  "segments": [
+    {
+      "id": "01",
+      "start": 2.60,
+      "end": 4.10,
+      "speaker": "spk1",
+      "gender": "female",
+      "original_text": "What is a black hole?",
+      "translated_text": "什么是黑洞？",
+      "tts_text": null,
+      "rate": "+0%"
+    },
+    {
+      "id": "02",
+      "start": 4.70,
+      "end": 9.65,
+      "speaker": "spk1",
+      "gender": "female",
+      "original_text": "Well, the name is actually a little misleading, because black holes aren't actually holes.",
+      "translated_text": "其实这个名字有点误导人，因为黑洞并不是真正的洞。",
+      "tts_text": null,
+      "rate": "+0%"
+    },
+    {
+      "id": "03",
+      "start": 9.85,
+      "end": 16.10,
+      "speaker": "spk1",
+      "gender": "female",
+      "original_text": "They're regions in space that have a gravitational pull that is so strong that nothing can escape, not even light.",
+      "translated_text": "它们是宇宙中引力极强的区域，强到任何东西都无法逃脱，连光也不例外。",
+      "tts_text": null,
+      "rate": "+0%"
+    }
+  ]
+}

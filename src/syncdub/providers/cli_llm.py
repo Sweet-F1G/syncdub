@@ -445,12 +445,15 @@ def get_llm_provider(name: LLMProviderName | str) -> BaseLLMProvider:
 
 def diagnose_providers() -> list[ProviderStatus]:
     """Return environment readiness diagnostics for CLI, Web UI, and `syncdub doctor`."""
+    from syncdub.audio import has_demucs
+
     settings = get_settings()
     ffmpeg_bin = resolve_binary("ffmpeg")
     gemini = GeminiCLIProvider()
     claude = ClaudeCLIProvider()
     codex = CodexCLIProvider()
     whisper_ok = has_faster_whisper()
+    demucs_ok = has_demucs()
     el_ok = bool(settings.elevenlabs_api_key.strip())
 
     return [
@@ -487,6 +490,12 @@ def diagnose_providers() -> list[ProviderStatus]:
             binary_or_source="python package" if whisper_ok else None,
             multimodal_audio=True,
             note="Optional offline ASR (`pip install 'syncdub[asr]'`) for Claude/Codex CLIs",
+        ),
+        ProviderStatus(
+            name="demucs",
+            available=demucs_ok,
+            binary_or_source="python package" if demucs_ok else None,
+            note="Optional Clean Dub vocal removal (`pip install 'syncdub[demucs]'`)",
         ),
         ProviderStatus(
             name="edge-tts",

@@ -65,6 +65,10 @@ class MixConfig(BaseModel):
     duck_gain: float = Field(default=0.10, ge=0.0, le=0.5, description="Original audio level under dubbed voice")
     max_speedup: float = Field(default=1.28, ge=1.0, le=1.6, description="Maximum atempo speedup factor")
     burn_subtitles: bool = Field(default=False, description="Hardcode translated subtitles into video")
+    remove_original_vocals: bool = Field(
+        default=False,
+        description="Clean Dub mode: separate vocals with Demucs and mix dub onto the instrumental/SFX stem",
+    )
 
 
 class DubRequestConfig(BaseModel):

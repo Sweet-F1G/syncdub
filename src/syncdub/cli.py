@@ -107,6 +107,7 @@ def dub(
     ambient_gain: float = typer.Option(0.45, "--ambient-gain", help="Original background volume in pauses (0.0-1.0)"),
     duck_gain: float = typer.Option(0.10, "--duck-gain", help="Original volume under dubbed speech (0.0-0.5)"),
     burn_subs: bool = typer.Option(False, "--burn-subs", help="Burn translated subtitles directly into video"),
+    clean_dub: bool = typer.Option(False, "--clean-dub", help="Remove original vocals with Demucs (requires the optional demucs extra)"),
     no_vision: bool = typer.Option(False, "--no-vision", help="Skip keyframe extraction"),
 ) -> None:
     """Translate and synchronously dub a video from any language into any language."""
@@ -127,6 +128,7 @@ def dub(
             ambient_gain=ambient_gain,
             duck_gain=duck_gain,
             burn_subtitles=burn_subs,
+            remove_original_vocals=clean_dub,
         ),
     )
 
@@ -214,6 +216,7 @@ def render(
     ambient_gain: float = typer.Option(0.45, "--ambient-gain"),
     duck_gain: float = typer.Option(0.10, "--duck-gain"),
     burn_subs: bool = typer.Option(False, "--burn-subs"),
+    clean_dub: bool = typer.Option(False, "--clean-dub", help="Remove original vocals with Demucs (requires the optional demucs extra)"),
 ) -> None:
     """Re-render a dubbed video directly from a saved/edited DubScript JSON (no LLM call)."""
     script = DubScript.model_validate(json.loads(script_file.read_text(encoding="utf-8")))
@@ -231,6 +234,7 @@ def render(
             ambient_gain=ambient_gain,
             duck_gain=duck_gain,
             burn_subtitles=burn_subs,
+            remove_original_vocals=clean_dub,
         ),
     )
 
@@ -258,6 +262,14 @@ def render(
         )
 
     console.print(f"\n[bold green]Rendered![/bold green] -> [cyan]{result.output_video}[/cyan]")
+
+
+@app.command()
+def mcp() -> None:
+    """Run SyncDub as an MCP (Model Context Protocol) stdio server for AI clients."""
+    from syncdub.mcp_server import run_stdio_server
+
+    asyncio.run(run_stdio_server())
 
 
 @app.command()

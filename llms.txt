@@ -13,8 +13,11 @@
 
 ## Key Files
 - AGENTS.md: Complete autonomous agent playbook and quality rules
-- README.md: Full documentation, CLI reference, and Web Studio guide
+- skills/syncdub/SKILL.md: Portable Agent Skill for Claude Code, Cursor, Antigravity, Codex
+- README.md: Full documentation, CLI reference, Browser Chat Bridge, MCP setup, and EN->ZH demo
 - examples/sample_dub_script.json: Validated DubScript JSON schema example
+- docs/demo/: Reproducible NASA public-domain English->Chinese demo clip + DubScript JSON
 - scripts/agent_bootstrap.sh: One-command idempotent setup script
-- src/syncdub/cli.py: CLI commands (doctor, languages, voices, extract, render, dub, serve)
-- src/syncdub/web/app.py: FastAPI Web Studio backend
+- src/syncdub/cli.py: CLI commands (doctor, languages, voices, extract, render, dub, serve, mcp)
+- src/syncdub/mcp_server.py: Built-in stdio MCP server
+- src/syncdub/web/app.py: FastAPI Web Studio backend + Browser Chat Bridge endpoints

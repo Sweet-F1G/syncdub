@@ -1,8 +1,10 @@
 (() => {
   const state = {
     file: null,
+    mode: "cli",
     ttsProvider: "edge",
     currentJobId: null,
+    bridgeJobId: null,
     currentScript: null,
     pollTimer: null,
   };
@@ -103,10 +105,23 @@
   function setSelectedFile(file) {
     if (!file) return;
     state.file = file;
+    state.bridgeJobId = null;
+    $("bridge-step2").classList.add("hidden");
     const mb = (file.size / (1024 * 1024)).toFixed(1);
     $("dropzone-label").innerHTML = `<strong>${escapeHtml(file.name)}</strong>`;
     $("file-meta").textContent = `${mb} MB · ready to process`;
-    $("start-btn").disabled = false;
+    $("bridge-extract-btn").disabled = false;
+    updateStartButtonState();
+  }
+
+  function updateStartButtonState() {
+    if (state.mode === "bridge") {
+      $("start-btn").textContent = "Render Dubbed Video from Pasted JSON";
+      $("start-btn").disabled = !state.bridgeJobId || !$("bridge-json-input").value.trim();
+    } else {
+      $("start-btn").textContent = "Translate & Dub Video";
+      $("start-btn").disabled = !state.file;
+    }
   }
 
   function bindEvents() {
@@ -130,6 +145,30 @@
     $("target-lang").addEventListener("change", (e) => {
       loadEdgeVoices(e.target.value);
     });
+
+    document.querySelectorAll("#mode-toggle .seg-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#mode-toggle .seg-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        state.mode = btn.dataset.mode;
+        $("cli-mode-panel").classList.toggle("hidden", state.mode !== "cli");
+        $("bridge-mode-panel").classList.toggle("hidden", state.mode !== "bridge");
+        updateStartButtonState();
+      });
+    });
+
+    $("bridge-extract-btn").addEventListener("click", runBridgeExtract);
+    $("bridge-copy-prompt").addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText($("bridge-prompt").value);
+        $("bridge-copy-prompt").textContent = "Copied!";
+        setTimeout(() => { $("bridge-copy-prompt").textContent = "Copy Prompt"; }, 1800);
+      } catch {
+        $("bridge-prompt").select();
+        document.execCommand("copy");
+      }
+    });
+    $("bridge-json-input").addEventListener("input", updateStartButtonState);
 
     document.querySelectorAll("#tts-toggle .seg-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -166,8 +205,76 @@
       });
     });
 
-    $("start-btn").addEventListener("click", startDubJob);
+    $("start-btn").addEventListener("click", () => {
+      if (state.mode === "bridge") {
+        startBridgeRender();
+      } else {
+        startDubJob();
+      }
+    });
     $("rerender-btn").addEventListener("click", rerenderEditedScript);
+  }
+
+  async function runBridgeExtract() {
+    if (!state.file) return;
+    const btn = $("bridge-extract-btn");
+    btn.disabled = true;
+    btn.textContent = "Extracting MP3 & speech windows...";
+    try {
+      const form = new FormData();
+      form.append("video", state.file);
+      form.append("source_lang", $("source-lang").value);
+      form.append("target_lang", $("target-lang").value);
+      const res = await fetch("/api/bridge/extract", { method: "POST", body: form });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || "Extraction failed");
+      state.bridgeJobId = data.job_id;
+      state.currentJobId = data.job_id;
+      $("bridge-audio-link").href = data.audio_url;
+      $("bridge-prompt").value = data.prompt;
+      $("bridge-step2").classList.remove("hidden");
+      btn.textContent = `Extracted (${data.duration_sec}s · ${data.speech_windows_count} windows)`;
+      updateStartButtonState();
+    } catch (err) {
+      showError(err.message);
+      btn.textContent = "Step 1: Extract Audio & Build Prompt";
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  async function startBridgeRender() {
+    if (!state.bridgeJobId) return;
+    clearInterval(state.pollTimer);
+    setWorkingUI(true, "Parsing pasted JSON and synthesizing voiceover...", 45);
+    try {
+      const res = await fetch(`/api/bridge/${state.bridgeJobId}/render`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          raw_json: $("bridge-json-input").value,
+          source_lang: $("source-lang").value,
+          target_lang: $("target-lang").value,
+          tts_provider: state.ttsProvider,
+          voice_id: state.ttsProvider === "elevenlabs" ? $("el-voice").value : $("edge-voice").value,
+          elevenlabs_api_key: $("el-api-key").value.trim() || null,
+          elevenlabs_model: $("el-model").value,
+          elevenlabs_stability: parseFloat($("el-stability").value),
+          elevenlabs_similarity: parseFloat($("el-similarity").value),
+          ambient_gain: parseFloat($("ambient-gain").value),
+          duck_gain: parseFloat($("duck-gain").value),
+          burn_subtitles: $("burn-subs").checked,
+          clean_dub: $("clean-dub").checked,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || "Bridge render failed");
+      state.currentJobId = data.job_id;
+      pollJob(data.job_id);
+    } catch (err) {
+      showError(err.message);
+      updateStartButtonState();
+    }
   }
 
   async function startDubJob() {
@@ -192,6 +299,7 @@
     form.append("ambient_gain", $("ambient-gain").value);
     form.append("duck_gain", $("duck-gain").value);
     form.append("burn_subtitles", $("burn-subs").checked ? "true" : "false");
+    form.append("clean_dub", $("clean-dub").checked ? "true" : "false");
     form.append("use_vision_frames", $("use-vision").checked ? "true" : "false");
 
     setWorkingUI(true, "Uploading video and starting job...", 5);
@@ -294,6 +402,7 @@
       ambient_gain: parseFloat($("ambient-gain").value),
       duck_gain: parseFloat($("duck-gain").value),
       burn_subtitles: $("burn-subs").checked,
+      clean_dub: $("clean-dub").checked,
     };
 
     $("rerender-btn").disabled = true;

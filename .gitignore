@@ -23,6 +23,8 @@ uploads/
 *.wav
 *.mp3
 *.srt
+!docs/demo/*.mp4
+!docs/demo/*.srt
 
 # OS / IDE
 .DS_Store

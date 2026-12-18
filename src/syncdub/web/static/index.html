@@ -50,19 +50,49 @@
 
         <div class="divider"></div>
 
-        <div class="row-2">
-          <div class="field">
-            <label for="llm-provider">AI Engine (Subscription CLI)</label>
-            <select id="llm-provider">
-              <option value="auto" selected>Auto-select installed CLI</option>
-              <option value="gemini">Gemini CLI (Google AI subscription)</option>
-              <option value="claude">Claude Code CLI (Claude Pro/Max)</option>
-              <option value="codex">Codex CLI (ChatGPT Plus/Pro)</option>
-            </select>
+        <div class="field">
+          <label>Translation Mode</label>
+          <div class="segmented" id="mode-toggle">
+            <button type="button" class="seg-btn active" data-mode="cli">Auto (Subscription CLI)</button>
+            <button type="button" class="seg-btn" data-mode="bridge">Browser Chat Bridge</button>
           </div>
-          <div class="field">
-            <label for="llm-model">Model Override (optional)</label>
-            <input id="llm-model" type="text" placeholder="CLI default" />
+        </div>
+
+        <div id="cli-mode-panel">
+          <div class="row-2">
+            <div class="field">
+              <label for="llm-provider">AI Engine (Subscription CLI)</label>
+              <select id="llm-provider">
+                <option value="auto" selected>Auto-select installed CLI</option>
+                <option value="gemini">Gemini CLI (Google AI subscription)</option>
+                <option value="claude">Claude Code CLI (Claude Pro/Max)</option>
+                <option value="codex">Codex CLI (ChatGPT Plus/Pro)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="llm-model">Model Override (optional)</label>
+              <input id="llm-model" type="text" placeholder="CLI default" />
+            </div>
+          </div>
+        </div>
+
+        <div id="bridge-mode-panel" class="subpanel hidden">
+          <p class="bridge-intro">Works with <strong>any</strong> browser chat (ChatGPT, Claude, Gemini) — zero CLI or LLM API setup.</p>
+          <button type="button" id="bridge-extract-btn" class="btn btn-secondary btn-full" disabled>
+            Step 1: Extract Audio &amp; Build Prompt
+          </button>
+
+          <div id="bridge-step2" class="bridge-step hidden">
+            <div class="bridge-actions">
+              <a id="bridge-audio-link" class="btn btn-secondary" download>Download MP3</a>
+              <button type="button" id="bridge-copy-prompt" class="btn btn-primary">Copy Prompt</button>
+            </div>
+            <textarea id="bridge-prompt" rows="4" readonly class="code-box"></textarea>
+
+            <div class="field" style="margin-top:10px; margin-bottom:0;">
+              <label for="bridge-json-input">Step 2: Paste JSON reply from ChatGPT / Claude / Gemini</label>
+              <textarea id="bridge-json-input" rows="5" class="code-box" placeholder='Paste the JSON block (or full chat response containing ```json ... ```) here...'></textarea>
+            </div>
           </div>
         </div>
 
@@ -138,6 +168,7 @@
           <div class="checkbox-row">
             <label><input id="use-vision" type="checkbox" checked /> Analyze video keyframes for on-screen terms &amp; labels</label>
             <label><input id="burn-subs" type="checkbox" /> Burn translated subtitles into output video</label>
+            <label><input id="clean-dub" type="checkbox" /> Clean Dub: remove original vocals with Demucs (keeps music/SFX)</label>
           </div>
         </details>
 

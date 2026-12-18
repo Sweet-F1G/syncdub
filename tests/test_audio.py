@@ -1,11 +1,14 @@
 """Tests for audio timing, silence trimming, ducking envelope, and SRT formatting."""
 
 import numpy as np
+import pytest
 
 from syncdub.audio import (
+    AudioProcessingError,
     PreparedSegmentAudio,
     build_ducking_envelope,
     format_srt_time,
+    separate_background_stem,
     trim_silence,
     write_srt,
 )
@@ -59,3 +62,9 @@ def test_write_srt(tmp_path):
     text = out.read_text(encoding="utf-8")
     assert "00:00:00,500 --> 00:00:01,900" in text
     assert "Привет, мир!" in text
+
+
+def test_separate_background_stem_raises_when_demucs_missing(monkeypatch, tmp_path):
+    monkeypatch.setattr("syncdub.audio.has_demucs", lambda: False)
+    with pytest.raises(AudioProcessingError, match="Demucs"):
+        separate_background_stem(tmp_path / "in.wav", tmp_path / "out")
