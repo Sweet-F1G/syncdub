@@ -1,0 +1,41 @@
+{
+  "source_lang": "auto",
+  "target_lang": "en",
+  "detected_source_lang": "ru",
+  "context_summary": "Product demo showing an automated dashboard and live metrics",
+  "segments": [
+    {
+      "id": "01",
+      "start": 0.45,
+      "end": 2.30,
+      "speaker": "spk1",
+      "gender": "male",
+      "original_text": "Привет! Сегодня покажу наш новый дашборд.",
+      "translated_text": "Hi! Today I'll show our new dashboard.",
+      "tts_text": null,
+      "rate": "+0%"
+    },
+    {
+      "id": "02",
+      "start": 2.85,
+      "end": 5.10,
+      "speaker": "spk1",
+      "gender": "male",
+      "original_text": "Все показатели обновляются в реальном времени по API.",
+      "translated_text": "All metrics update in real time via the API.",
+      "tts_text": "All metrics update in real time via the A P I.",
+      "rate": "+5%"
+    },
+    {
+      "id": "03",
+      "start": 5.60,
+      "end": 7.20,
+      "speaker": "spk2",
+      "gender": "female",
+      "original_text": "Отлично, давай запустим тест!",
+      "translated_text": "Awesome, let's run the test!",
+      "tts_text": null,
+      "rate": "+0%"
+    }
+  ]
+}

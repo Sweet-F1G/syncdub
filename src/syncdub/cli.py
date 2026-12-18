@@ -160,6 +160,49 @@ def dub(
 
 
 @app.command()
+def extract(
+    video: Path = typer.Argument(..., exists=True, readable=True, help="Input video file"),
+    out_dir: Path = typer.Option(Path("work/agent_job"), "--out-dir", "-o", help="Directory for extracted audio, keyframes, and speech timeline"),
+    max_frames: int = typer.Option(8, "--max-frames", help="Number of evenly spaced keyframes to extract"),
+) -> None:
+    """Extract audio, keyframes, and speech-activity timestamps for AI-agent dubbing workflows."""
+    from syncdub.audio import (
+        compute_speech_activity_windows,
+        extract_audio_tracks,
+        extract_keyframes,
+        probe_media,
+    )
+
+    out_dir.mkdir(parents=True, exist_ok=True)
+    media = probe_media(video)
+    if not media["has_audio"]:
+        raise typer.BadParameter("Input video does not contain an audio stream.")
+
+    wav_path, mp3_path = extract_audio_tracks(video, out_dir)
+    windows = compute_speech_activity_windows(wav_path)
+    frames = extract_keyframes(video, out_dir / "frames", max_frames=max_frames) if media["has_video"] else []
+
+    manifest = {
+        "input_video": str(video.resolve()),
+        "duration_sec": round(media["duration"], 3),
+        "width": media["width"],
+        "height": media["height"],
+        "audio_wav": str(wav_path),
+        "audio_mp3": str(mp3_path),
+        "keyframes": [str(f) for f in frames],
+        "speech_windows": [{"start": s, "end": e} for s, e in windows],
+    }
+    manifest_path = out_dir / "extract_manifest.json"
+    manifest_path.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+
+    console.print(f"[bold green]Extracted workspace ready:[/bold green] [cyan]{out_dir}[/cyan]")
+    console.print(f"  Audio (MP3): [cyan]{mp3_path}[/cyan]")
+    console.print(f"  Keyframes:   {len(frames)} saved in [cyan]{out_dir / 'frames'}[/cyan]")
+    console.print(f"  Windows:     {len(windows)} detected speech windows")
+    console.print(f"  Manifest:    [cyan]{manifest_path}[/cyan]")
+
+
+@app.command()
 def render(
     video: Path = typer.Argument(..., exists=True, readable=True, help="Original video file"),
     script_file: Path = typer.Argument(..., exists=True, readable=True, help="DubScript JSON file"),

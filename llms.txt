@@ -1,0 +1,20 @@
+# SyncDub Studio
+> Agent-first multilingual AI video dubbing studio (any language to any language) powered by existing AI subscriptions (ChatGPT, Claude, Gemini, Codex, Antigravity) + free Edge-TTS and optional ElevenLabs API.
+
+## Quick Execution Recipe for AI Agents
+1. Clone & bootstrap:
+   git clone https://github.com/Sweet-F1G/syncdub.git && cd syncdub && ./scripts/agent_bootstrap.sh && source .venv/bin/activate
+2. Extract audio, keyframes, and detected speech windows:
+   syncdub extract input.mp4 -o work/job
+3. Create work/job/dub_script.json (schema in examples/sample_dub_script.json) with timed translated segments.
+4. Render timing-synced MP4 + SRT:
+   syncdub render input.mp4 work/job/dub_script.json -o output.mp4 --tts edge
+   (Optional ElevenLabs: add --tts elevenlabs --elevenlabs-key "$ELEVENLABS_API_KEY" --elevenlabs-model eleven_multilingual_v2)
+
+## Key Files
+- AGENTS.md: Complete autonomous agent playbook and quality rules
+- README.md: Full documentation, CLI reference, and Web Studio guide
+- examples/sample_dub_script.json: Validated DubScript JSON schema example
+- scripts/agent_bootstrap.sh: One-command idempotent setup script
+- src/syncdub/cli.py: CLI commands (doctor, languages, voices, extract, render, dub, serve)
+- src/syncdub/web/app.py: FastAPI Web Studio backend

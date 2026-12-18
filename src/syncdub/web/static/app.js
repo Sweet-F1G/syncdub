@@ -11,7 +11,7 @@
 
   async function init() {
     await Promise.all([loadDoctor(), loadLanguages()]);
-    await loadEdgeVoices($("target-lang").value || "ru");
+    await loadEdgeVoices($("target-lang").value || "en");
     bindEvents();
   }
 
@@ -40,7 +40,7 @@
     const tgtSel = $("target-lang");
 
     for (const lang of data.languages) {
-      const label = `${lang.native} (${lang.name} · ${lang.code})`;
+      const label = `${lang.name} — ${lang.native} (${lang.code})`;
       const opt1 = document.createElement("option");
       opt1.value = lang.code;
       opt1.textContent = label;
@@ -49,14 +49,14 @@
       const opt2 = document.createElement("option");
       opt2.value = lang.code;
       opt2.textContent = label;
-      if (lang.code === "ru") opt2.selected = true;
+      if (lang.code === "en") opt2.selected = true;
       tgtSel.appendChild(opt2);
     }
   }
 
   async function loadEdgeVoices(langCode) {
     const sel = $("edge-voice");
-    sel.innerHTML = `<option value="">Автоподбор под язык и пол спикера</option>`;
+    sel.innerHTML = `<option value="">Auto-match language & speaker gender</option>`;
     try {
       const res = await fetch(`/api/voices/edge?lang=${encodeURIComponent(langCode)}`);
       const data = await res.json();
@@ -76,12 +76,12 @@
     const sel = $("el-voice");
     const key = $("el-api-key").value.trim();
     btn.disabled = true;
-    btn.textContent = "Загрузка...";
+    btn.textContent = "Loading...";
     try {
       const headers = key ? { "X-ElevenLabs-Key": key } : {};
       const res = await fetch("/api/voices/elevenlabs", { headers });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.detail || "Ошибка загрузки голосов ElevenLabs");
+      if (!res.ok) throw new Error(data.detail || "Failed to load ElevenLabs voices");
       sel.innerHTML = "";
       for (const v of data.voices || []) {
         const opt = document.createElement("option");
@@ -90,13 +90,13 @@
         sel.appendChild(opt);
       }
       if (!data.voices?.length) {
-        sel.innerHTML = `<option value="">Голоса не найдены</option>`;
+        sel.innerHTML = `<option value="">No voices found</option>`;
       }
     } catch (err) {
       alert(err.message);
     } finally {
       btn.disabled = false;
-      btn.textContent = "Загрузить голоса";
+      btn.textContent = "Load Voices";
     }
   }
 
@@ -105,7 +105,7 @@
     state.file = file;
     const mb = (file.size / (1024 * 1024)).toFixed(1);
     $("dropzone-label").innerHTML = `<strong>${escapeHtml(file.name)}</strong>`;
-    $("file-meta").textContent = `${mb} МБ · готово к обработке`;
+    $("file-meta").textContent = `${mb} MB · ready to process`;
     $("start-btn").disabled = false;
   }
 
@@ -194,12 +194,12 @@
     form.append("burn_subtitles", $("burn-subs").checked ? "true" : "false");
     form.append("use_vision_frames", $("use-vision").checked ? "true" : "false");
 
-    setWorkingUI(true, "Загрузка видео и запуск задачи...", 5);
+    setWorkingUI(true, "Uploading video and starting job...", 5);
 
     try {
       const res = await fetch("/api/jobs", { method: "POST", body: form });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.detail || "Не удалось создать задачу");
+      if (!res.ok) throw new Error(data.detail || "Failed to create job");
       state.currentJobId = data.job_id;
       pollJob(data.job_id);
     } catch (err) {
@@ -218,17 +218,17 @@
 
         if (job.state === "done") {
           clearInterval(state.pollTimer);
-          setWorkingUI(false, job.message || "Готово!", 100);
+          setWorkingUI(false, job.message || "Done!", 100);
           renderJobResult(job);
         } else if (job.state === "error") {
           clearInterval(state.pollTimer);
-          showError(job.error || job.message || "Неизвестная ошибка");
+          showError(job.error || job.message || "Unknown error");
           $("start-btn").disabled = false;
           $("rerender-btn").disabled = false;
         }
       } catch (err) {
         clearInterval(state.pollTimer);
-        showError(`Потеряна связь с сервером: ${err.message}`);
+        showError(`Lost connection to server: ${err.message}`);
         $("start-btn").disabled = false;
       }
     }, 1000);
@@ -297,7 +297,7 @@
     };
 
     $("rerender-btn").disabled = true;
-    setWorkingUI(true, "Пересборка озвучки с вашими правками...", 50);
+    setWorkingUI(true, "Re-rendering dubbed audio with your edits...", 50);
 
     try {
       const res = await fetch(`/api/jobs/${state.currentJobId}/rerender`, {
@@ -306,7 +306,7 @@
         body: JSON.stringify(payload),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.detail || "Ошибка пересборки");
+      if (!res.ok) throw new Error(data.detail || "Re-render failed");
       pollJob(state.currentJobId);
     } catch (err) {
       showError(err.message);
