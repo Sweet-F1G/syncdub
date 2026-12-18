@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SyncDub Studio — Мультиязычный ИИ-дубляж видео</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="logo-badge">SD</div>
+        <div>
+          <h1>SyncDub Studio</h1>
+          <p class="subtitle">Синхронный перевод и озвучка видео с любого языка на любой</p>
+        </div>
+      </div>
+      <div id="doctor-pills" class="doctor-pills">
+        <span class="pill pill-muted">Проверка среды...</span>
+      </div>
+    </header>
+
+    <main class="studio-grid">
+      <!-- Left panel: Upload & Configuration -->
+      <section class="card config-card">
+        <h2>1. Видео и параметры перевода</h2>
+
+        <div id="dropzone" class="dropzone">
+          <input id="video-input" type="file" accept="video/*,.mp4,.mov,.mkv,.webm" hidden />
+          <div class="dropzone-icon">🎬</div>
+          <div id="dropzone-label" class="dropzone-label">
+            Перетащите видео сюда или <span>выберите файл</span>
+          </div>
+          <div id="file-meta" class="file-meta">MP4, MOV, MKV, WebM</div>
+        </div>
+
+        <div class="row-2">
+          <div class="field">
+            <label for="source-lang">Язык оригинала</label>
+            <select id="source-lang">
+              <option value="auto" selected>Автоопределение (Auto)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="target-lang">Язык перевода</label>
+            <select id="target-lang"></select>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="row-2">
+          <div class="field">
+            <label for="llm-provider">ИИ-движок (по подписке CLI)</label>
+            <select id="llm-provider">
+              <option value="auto" selected>Автовыбор установленного CLI</option>
+              <option value="gemini">Gemini CLI (Google AI подписка)</option>
+              <option value="claude">Claude Code CLI (Claude Pro/Max)</option>
+              <option value="codex">Codex CLI (ChatGPT Plus/Pro)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="llm-model">Модель (опционально)</label>
+            <input id="llm-model" type="text" placeholder="По умолчанию CLI" />
+          </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="field">
+          <label>Движок озвучки (TTS)</label>
+          <div class="segmented" id="tts-toggle">
+            <button type="button" class="seg-btn active" data-tts="edge">Edge-TTS (Бесплатно)</button>
+            <button type="button" class="seg-btn" data-tts="elevenlabs">ElevenLabs (API)</button>
+          </div>
+        </div>
+
+        <!-- Edge-TTS options -->
+        <div id="edge-panel" class="subpanel">
+          <div class="field">
+            <label for="edge-voice">Голос Edge-TTS</label>
+            <select id="edge-voice">
+              <option value="">Автоподбор под язык и пол спикера</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- ElevenLabs API options -->
+        <div id="elevenlabs-panel" class="subpanel hidden">
+          <div class="field">
+            <label for="el-api-key">ElevenLabs API Key <span class="hint">(или из .env)</span></label>
+            <div class="inline-action">
+              <input id="el-api-key" type="password" placeholder="sk_... (оставьте пустым, если задан в .env)" />
+              <button type="button" id="load-el-voices" class="btn btn-secondary">Загрузить голоса</button>
+            </div>
+          </div>
+          <div class="row-2">
+            <div class="field">
+              <label for="el-voice">Голос ElevenLabs</label>
+              <select id="el-voice">
+                <option value="">Adam (по умолчанию)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="el-model">Модель ElevenLabs</label>
+              <select id="el-model">
+                <option value="eleven_multilingual_v2" selected>Multilingual v2 (лучшее качество)</option>
+                <option value="eleven_flash_v2_5">Flash v2.5 (быстрая, 32 языка)</option>
+                <option value="eleven_turbo_v2_5">Turbo v2.5</option>
+              </select>
+            </div>
+          </div>
+          <div class="row-2">
+            <div class="field">
+              <label for="el-stability">Stability: <span id="el-stability-val">0.50</span></label>
+              <input id="el-stability" type="range" min="0" max="1" step="0.05" value="0.50" />
+            </div>
+            <div class="field">
+              <label for="el-similarity">Similarity: <span id="el-similarity-val">0.75</span></label>
+              <input id="el-similarity" type="range" min="0" max="1" step="0.05" value="0.75" />
+            </div>
+          </div>
+        </div>
+
+        <details class="advanced">
+          <summary>Настройки сведения и субтитров</summary>
+          <div class="row-2">
+            <div class="field">
+              <label for="ambient-gain">Фон в паузах: <span id="ambient-val">45%</span></label>
+              <input id="ambient-gain" type="range" min="0" max="1" step="0.05" value="0.45" />
+            </div>
+            <div class="field">
+              <label for="duck-gain">Оригинал под голосом: <span id="duck-val">10%</span></label>
+              <input id="duck-gain" type="range" min="0" max="0.4" step="0.02" value="0.10" />
+            </div>
+          </div>
+          <div class="checkbox-row">
+            <label><input id="use-vision" type="checkbox" checked /> Анализировать кадры видео (для терминов и надписей)</label>
+            <label><input id="burn-subs" type="checkbox" /> Вшить переведённые субтитры в видео</label>
+          </div>
+        </details>
+
+        <button id="start-btn" class="btn btn-primary btn-full" disabled>
+          Перевести и озвучить видео
+        </button>
+
+        <div id="status-box" class="status-box hidden">
+          <div class="status-head">
+            <span id="status-text">Запуск...</span>
+            <span id="status-pct">0%</span>
+          </div>
+          <div class="progress-track">
+            <div id="progress-fill" class="progress-fill"></div>
+          </div>
+          <div id="error-text" class="error-text hidden"></div>
+        </div>
+      </section>
+
+      <!-- Right panel: Preview & Editable Sync Timeline -->
+      <section class="card preview-card">
+        <div class="preview-header">
+          <h2>2. Результат и редактор таймингов</h2>
+          <div id="download-actions" class="download-actions hidden">
+            <a id="download-mp4" class="btn btn-primary" download>Скачать MP4</a>
+            <a id="download-srt" class="btn btn-secondary" download>Скачать SRT</a>
+          </div>
+        </div>
+
+        <div id="empty-preview" class="empty-preview">
+          <div class="empty-icon">🎧</div>
+          <p>Загрузите видео слева и нажмите <strong>«Перевести и озвучить видео»</strong>.</p>
+          <p class="hint">После готовности здесь появятся видеоплеер и интерактивная таблица реплик — любую фразу или тайминг можно подправить и пересобрать озвучку за пару секунд.</p>
+        </div>
+
+        <div id="result-area" class="result-area hidden">
+          <div class="video-tabs">
+            <button type="button" class="tab-btn active" data-view="dubbed">С переводом</button>
+            <button type="button" class="tab-btn" data-view="original">Оригинал</button>
+            <span id="context-summary" class="context-chip"></span>
+          </div>
+
+          <div class="player-wrap">
+            <video id="dubbed-player" controls playsinline></video>
+            <video id="original-player" controls playsinline class="hidden"></video>
+          </div>
+
+          <div class="timeline-header">
+            <h3>Реплики и таймкоды (<span id="seg-count">0</span>)</h3>
+            <button id="rerender-btn" type="button" class="btn btn-accent">
+              Пересобрать озвучку с правками
+            </button>
+          </div>
+
+          <div class="timeline-table-wrap">
+            <table class="timeline-table">
+              <thead>
+                <tr>
+                  <th style="width: 72px">Старт</th>
+                  <th style="width: 72px">Конец</th>
+                  <th style="width: 76px">Спикер</th>
+                  <th>Оригинал</th>
+                  <th>Перевод (редактируемый)</th>
+                </tr>
+              </thead>
+              <tbody id="segments-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
